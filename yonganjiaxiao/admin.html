@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理员后台 - 永安驾校</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css">
+    <style>
+        .fade-in { animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen font-sans">
+
+    <!-- 登录界面 -->
+    <div id="loginPage" class="min-h-screen flex items-center justify-center">
+        <div class="bg-white rounded-2xl shadow-xl p-8 max-w-sm w-full mx-4">
+            <div class="text-center mb-6">
+                <i class="fa fa-shield text-5xl text-primary mb-3" style="color:#1e40af"></i>
+                <h1 class="text-2xl font-bold text-gray-800">管理员登录</h1>
+                <p class="text-gray-500 text-sm mt-1">永安驾校报名管理后台</p>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-1">管理员密码</label>
+                    <input type="password" id="pwdInput" placeholder="请输入密码" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" onkeydown="if(event.key==='Enter')login()">
+                </div>
+                <button onclick="login()" class="w-full text-white py-3 rounded-lg font-bold text-lg transition" style="background:#1e40af">
+                    <i class="fa fa-sign-in mr-2"></i>登 录
+                </button>
+            </div>
+            <p class="text-gray-400 text-xs text-center mt-4">默认密码：admin123</p>
+        </div>
+    </div>
+
+    <!-- 后台管理界面 -->
+    <div id="adminPage" class="hidden fade-in">
+        <!-- 顶栏 -->
+        <header class="bg-white shadow-sm sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
+                <div class="flex items-center space-x-3">
+                    <i class="fa fa-car text-2xl" style="color:#1e40af"></i>
+                    <span class="text-xl font-bold text-gray-800">永安驾校 · 管理后台</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-500" id="lastRefresh"></span>
+                    <button onclick="loadData()" class="text-gray-500 hover:text-gray-700 transition">
+                        <i class="fa fa-refresh text-lg"></i>
+                    </button>
+                    <button onclick="logout()" class="text-gray-500 hover:text-red-500 transition text-sm">
+                        <i class="fa fa-sign-out mr-1"></i>退出
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- 统计卡片 -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-white rounded-xl shadow-sm p-5">
+                    <div class="text-gray-500 text-sm">总报名数</div>
+                    <div class="text-3xl font-bold text-gray-800 mt-1" id="statTotal">0</div>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm p-5">
+                    <div class="text-gray-500 text-sm">今日新增</div>
+                    <div class="text-3xl font-bold text-green-600 mt-1" id="statToday">0</div>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm p-5">
+                    <div class="text-gray-500 text-sm">C1手动挡</div>
+                    <div class="text-3xl font-bold text-blue-600 mt-1" id="statC1">0</div>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm p-5">
+                    <div class="text-gray-500 text-sm">C2/摩托车</div>
+                    <div class="text-3xl font-bold text-red-600 mt-1" id="statOther">0</div>
+                </div>
+            </div>
+
+            <!-- 数据表格 -->
+            <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b flex justify-between items-center">
+                    <h2 class="text-lg font-bold text-gray-800">报名记录</h2>
+                    <div class="flex items-center space-x-3">
+                        <select id="filterType" onchange="renderTable()" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">全部班型</option>
+                            <option value="C1">C1 手动挡</option>
+                            <option value="C2">C2 自动挡</option>
+                            <option value="MOTO">摩托车</option>
+                        </select>
+                        <button onclick="exportCSV()" class="text-sm bg-green-500 hover:bg-green-600 text-white px-4 py-1.5 rounded-lg transition">
+                            <i class="fa fa-download mr-1"></i>导出CSV
+                        </button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50 text-gray-600">
+                            <tr>
+                                <th class="px-6 py-3 text-left">#</th>
+                                <th class="px-6 py-3 text-left">姓名</th>
+                                <th class="px-6 py-3 text-left">手机号</th>
+                                <th class="px-6 py-3 text-left">意向班型</th>
+                                <th class="px-6 py-3 text-left">备注</th>
+                                <th class="px-6 py-3 text-left">提交时间</th>
+                                <th class="px-6 py-3 text-left">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody" class="divide-y">
+                            <tr>
+                                <td colspan="7" class="px-6 py-12 text-center text-gray-400">
+                                    <i class="fa fa-inbox text-4xl mb-2 block"></i>暂无报名数据
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- LeanCloud SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/leancloud-storage@4.15.2/dist/av-min.js"></script>
+
+    <script>
+        // ============ LeanCloud 配置 ============
+        // 替换为你的 AppID 和 AppKey
+        const APP_ID = 'YOUR_APP_ID';
+        const APP_KEY = 'YOUR_APP_KEY';
+        const SERVER_URL = 'https://请替换.api.lncldglobal.com';
+
+        AV.init({ appId: APP_ID, appKey: APP_KEY, serverURL: SERVER_URL });
+
+        // ============ 密码管理 ============
+        const DEFAULT_PWD = 'admin123';
+        const PWD_KEY = 'yongan_admin_pwd';
+
+        function getPassword() {
+            return localStorage.getItem(PWD_KEY) || DEFAULT_PWD;
+        }
+
+        function login() {
+            const input = document.getElementById('pwdInput').value.trim();
+            if (!input) return alert('请输入密码');
+            if (input === getPassword()) {
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('adminPage').classList.remove('hidden');
+                loadData();
+                // 半小时后自动退出
+                setTimeout(logout, 30 * 60 * 1000);
+            } else {
+                alert('密码错误');
+            }
+        }
+
+        function logout() {
+            document.getElementById('loginPage').classList.remove('hidden');
+            document.getElementById('adminPage').classList.add('hidden');
+            document.getElementById('pwdInput').value = '';
+        }
+
+        // ============ 数据加载 ============
+        let allData = [];
+
+        async function loadData() {
+            try {
+                const query = new AV.Query('Enrollment');
+                query.descending('createdAt');
+                query.limit(500);
+                const results = await query.find();
+                allData = results.map(r => ({
+                    id: r.id,
+                    name: r.get('name') || '',
+                    phone: r.get('phone') || '',
+                    course: r.get('course') || '',
+                    note: r.get('note') || '',
+                    time: r.createdAt
+                }));
+                renderStats();
+                renderTable();
+                document.getElementById('lastRefresh').textContent = '更新于 ' + new Date().toLocaleTimeString('zh-CN');
+            } catch (e) {
+                console.error('加载失败:', e);
+                alert('数据加载失败，请稍后重试。\n\n如果持续出错，请检查 LeanCloud 配置是否正确。');
+            }
+        }
+
+        function renderStats() {
+            document.getElementById('statTotal').textContent = allData.length;
+            const today = new Date().toDateString();
+            document.getElementById('statToday').textContent = allData.filter(d => new Date(d.time).toDateString() === today).length;
+            document.getElementById('statC1').textContent = allData.filter(d => d.course === 'C1').length;
+            document.getElementById('statOther').textContent = allData.filter(d => d.course !== 'C1').length;
+        }
+
+        function renderTable() {
+            const filter = document.getElementById('filterType').value;
+            const filtered = filter ? allData.filter(d => d.course === filter) : allData;
+            const tbody = document.getElementById('tableBody');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-12 text-center text-gray-400">
+                    <i class="fa fa-inbox text-4xl mb-2 block"></i>暂无报名数据</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((d, i) => {
+                const courseBadge = {
+                    'C1': 'bg-blue-100 text-blue-700',
+                    'C2': 'bg-red-100 text-red-700',
+                    'MOTO': 'bg-green-100 text-green-700'
+                };
+                const courseName = { 'C1': 'C1 手动挡', 'C2': 'C2 自动挡', 'MOTO': 'D/E/F 摩托车' };
+                const badge = courseBadge[d.course] || 'bg-gray-100 text-gray-700';
+                const cname = courseName[d.course] || d.course || '未选';
+                const time = d.time ? new Date(d.time).toLocaleString('zh-CN', { hour12: false }) : '';
+
+                return `<tr class="hover:bg-gray-50 transition">
+                    <td class="px-6 py-3 text-gray-400">${i + 1}</td>
+                    <td class="px-6 py-3 font-medium">${esc(d.name)}</td>
+                    <td class="px-6 py-3">
+                        <a href="tel:${esc(d.phone)}" class="text-blue-600 hover:underline">${esc(d.phone)}</a>
+                    </td>
+                    <td class="px-6 py-3"><span class="px-2.5 py-1 rounded-full text-xs font-medium ${badge}">${cname}</span></td>
+                    <td class="px-6 py-3 text-gray-500 max-w-xs truncate">${esc(d.note) || '-'}</td>
+                    <td class="px-6 py-3 text-gray-500 text-xs">${time}</td>
+                    <td class="px-6 py-3">
+                        <button onclick="deleteItem('${d.id}')" class="text-red-500 hover:text-red-700 text-xs">
+                            <i class="fa fa-trash"></i> 删除
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function esc(str) {
+            const div = document.createElement('div');
+            div.textContent = str || '';
+            return div.innerHTML;
+        }
+
+        async function deleteItem(id) {
+            if (!confirm('确定删除这条报名记录吗？')) return;
+            try {
+                const obj = AV.Object.createWithoutData('Enrollment', id);
+                await obj.destroy();
+                allData = allData.filter(d => d.id !== id);
+                renderStats();
+                renderTable();
+            } catch (e) {
+                alert('删除失败');
+            }
+        }
+
+        function exportCSV() {
+            const filter = document.getElementById('filterType').value;
+            const data = filter ? allData.filter(d => d.course === filter) : allData;
+            if (data.length === 0) return alert('没有数据可导出');
+            const header = '姓名,手机号,意向班型,备注,提交时间\n';
+            const csv = header + data.map(d => {
+                const time = d.time ? new Date(d.time).toLocaleString('zh-CN', { hour12: false }) : '';
+                return `"${d.name}","${d.phone}","${d.course}","${d.note || ''}","${time}"`;
+            }).join('\n');
+            const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `永安驾校报名记录_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // 回车登录
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('pwdInput').focus();
+        });
+    </script>
+</body>
+</html>
